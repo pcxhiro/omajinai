@@ -13,6 +13,7 @@ Gemini が失敗した場合は内蔵の予備台本（採用済みストック3
 その場面の静かな動作・呼吸の余韻だけを描く
 - 全体45〜65字（約7〜15秒）。説明・慰め・説教と綺麗事・精神論は完全禁止
 """
+import datetime
 import json
 import os
 import time
@@ -193,10 +194,14 @@ def _rules_text(rules):
 
 def _fallback(log_rows):
     used = {r.get("カード1", "") for r in log_rows}
-    for s in FALLBACK_SCRIPTS:
+    # 開始位置を日付でずらす。ログが読めなかった日でも、毎回同じ
+    # 予備台本（先頭の1本）に寄って重複投稿になるのを防ぐため。
+    start = datetime.date.today().toordinal() % len(FALLBACK_SCRIPTS)
+    ordered = FALLBACK_SCRIPTS[start:] + FALLBACK_SCRIPTS[:start]
+    for s in ordered:
         if s["card1"] not in used:
             return dict(s)
-    return dict(FALLBACK_SCRIPTS[0])
+    return dict(ordered[0])
 
 
 def _validate(data):
