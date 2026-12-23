@@ -17,6 +17,7 @@ import subprocess
 READING_FIXES = {
     "低電力": "ていでんりょく",
     "目覚まし": "めざまし",
+    "数えたら": "かぞえたら",
 }
 
 
