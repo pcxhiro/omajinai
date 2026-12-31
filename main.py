@@ -6,7 +6,7 @@
   2. Gemini が過去データ（分類タグつき）＋改善ルールから今日の台本を作る
   3. Edge-TTS（予備 gTTS）で音声、Pillow でカード、FFmpeg で動画を合成
   4. YouTube にアップロード（#Shorts）※投稿先は2つ目の専用チャンネル
-  5. トップコメント（自分の場面の言葉を誘う一言のみ。外部リンクなし）を自動投稿
+  5. トップコメント（固定文「あなたのおまじないも、コメントで教えてください。」。外部リンクなし）を自動投稿
      ※コメントの「固定（ピン留め）」は YouTube の仕様上 API ではできないため、
        投稿だけ行う。固定したい日は YouTube Studio で1タップで可能。
   6. ログ（分類列つき）と新しい改善ルールをスプレッドシートに記録
@@ -63,8 +63,13 @@ def refresh_stats(sheets, yt, today_jst):
         except ValueError:
             pass
         s = stats[vid]
-        sheets.update_stats(r["_row"], s["views"], s["likes"],
-                            s["comments"], avg if avg != "" else None, now)
+        try:
+            sheets.update_stats(r["_row"], s["views"], s["likes"],
+                                s["comments"], avg if avg != "" else None, now)
+        except Exception as e:
+            # 統計更新は投稿に必須ではない。上限超過等で失敗しても投稿を止めない
+            print(f"[stats] 更新失敗（続行）: {type(e).__name__}: {e}")
+            break
     return sheets.read_log()
 
 
@@ -81,7 +86,11 @@ def main():
     yt = YouTube(creds)
 
     # 1) 統計の取り直し → 2) 台本生成
-    log_rows = refresh_stats(sheets, yt, today)
+    try:
+        log_rows = refresh_stats(sheets, yt, today)
+    except Exception as e:
+        print(f"[stats] 統計更新失敗（続行）: {type(e).__name__}: {e}")
+        log_rows = sheets.read_log()
     rules = sheets.read_rules()
     script = script_gen.generate(log_rows, rules)
     category = script["category"]
